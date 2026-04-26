@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}المصاريف — مصاريفي{% endblock %}
+{% block content %}
+<div class="animate-fade-up space-y-8">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">المصاريف</h1>
+      <p class="mt-1 text-sm text-slate-600">{{ month_name }} {{ year }}</p>
+    </div>
+    <a class="btn-primary shrink-0 text-sm" href="{% url 'expense_create' %}?year={{ year }}&month={{ month }}">+ إضافة</a>
+  </div>
+
+  {% include "tracker/_month_filter.html" %}
+
+  <div class="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-soft">
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-right text-sm">
+        <thead class="bg-slate-50 text-xs font-bold uppercase text-slate-500">
+          <tr>
+            <th class="px-4 py-3">اليوم</th>
+            <th class="px-4 py-3">التصنيف</th>
+            <th class="px-4 py-3">المبلغ</th>
+            <th class="px-4 py-3">ملاحظة</th>
+            <th class="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for row in expense_rows %}
+          {% with e=row.expense %}
+          <tr class="transition hover:bg-indigo-50/40">
+            <td class="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">{{ e.date }}</td>
+            <td class="px-4 py-3">
+              <span class="inline-flex items-start gap-2 font-semibold">
+                <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style="background: {{ e.category.color }}"></span>
+                <span class="text-xs leading-snug text-slate-800">{{ row.path }}</span>
+              </span>
+            </td>
+            <td class="whitespace-nowrap px-4 py-3 font-bold text-slate-900">{{ e.amount|floatformat:2 }} ج.م</td>
+            <td class="max-w-xs truncate px-4 py-3 text-slate-600">{{ e.note }}</td>
+            <td class="whitespace-nowrap px-4 py-3 text-left">
+              <a class="text-xs font-bold text-indigo-600 hover:text-indigo-800" href="{% url 'expense_edit' e.pk %}">تعديل</a>
+              <span class="text-slate-300">|</span>
+              <a class="text-xs font-bold text-rose-600 hover:text-rose-800" href="{% url 'expense_delete' e.pk %}">حذف</a>
+            </td>
+          </tr>
+          {% endwith %}
+          {% empty %}
+          <tr>
+            <td colspan="5" class="px-6 py-14 text-center text-slate-500">لا مصاريف في هذا الشهر.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

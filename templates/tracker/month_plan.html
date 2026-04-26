@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}خطة الشهر — مصاريفي{% endblock %}
+{% block content %}
+<div class="animate-fade-up space-y-10">
+  <div>
+    <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">خطة الشهر والمدخلات</h1>
+    <p class="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600">
+      أدخل كل مدخل يصلك هذا الشهر (مرتب، مكافأة، تحويل…)، ثم حدّد نطاق الصرف الذي تريد الالتزام به، ونطاق الادخار (صافي المدخلات − المصاريف).
+      سيُستخدم ذلك في لوحة التحكم للتقييم التلقائي ولشريط التقدم.
+    </p>
+  </div>
+
+  {% include "tracker/_month_filter.html" %}
+
+  <div class="grid gap-10 lg:grid-cols-2">
+    {# المدخلات #}
+    <div class="space-y-6">
+      <div class="card-lift rounded-3xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50/40 p-8 shadow-soft">
+        <h2 class="text-xl font-extrabold text-emerald-950">مدخلات الشهر</h2>
+        <p class="mt-2 text-xs text-emerald-900">كل سطر مصدر مختلف — يُجمع لاحقاً في «إجمالي مدخلات الشهر» على لوحة التحكم.</p>
+
+        {% if income_lines %}
+        <ul class="mt-6 space-y-3">
+          {% for line in income_lines %}
+          <li class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-white/90 px-4 py-3">
+            <span class="font-bold text-slate-900">{{ line.label }}</span>
+            <span class="font-extrabold text-emerald-800">{{ line.amount|floatformat:2 }} ج.م</span>
+            <form method="post" class="inline">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="income_delete" />
+              <input type="hidden" name="income_id" value="{{ line.pk }}" />
+              <button type="submit" class="text-xs font-bold text-rose-600 hover:text-rose-800">حذف</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="mt-6 rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/50 px-4 py-8 text-center text-sm text-emerald-900">لا مدخلات بعد لهذا الشهر.</p>
+        {% endif %}
+
+        <form method="post" class="mt-8 space-y-4 border-t border-emerald-100 pt-8">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="income_add" />
+          <h3 class="text-sm font-extrabold text-slate-900">إضافة مدخل</h3>
+          {% for field in income_form %}
+          <div>
+            <label class="mb-1 block text-xs font-bold text-slate-600" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<p class="mt-1 text-xs text-rose-600">{{ field.errors.0 }}</p>{% endif %}
+          </div>
+          {% endfor %}
+          <button type="submit" class="btn-primary w-full text-sm">إضافة للقائمة</button>
+        </form>
+      </div>
+    </div>
+
+    {# الخطة والنطاقات #}
+    <div class="card-lift rounded-3xl border border-indigo-100 bg-white p-8 shadow-soft">
+      <h2 class="text-xl font-extrabold text-slate-900">نطاقات الصرف والادخار</h2>
+      <p class="mt-2 text-xs leading-relaxed text-slate-600">
+        «صافي الادخار» = مجموع المدخلات أعلاه − مصاريف الشهر المسجّلة. ضع النطاق الذي تشعر بالراحة تجاهه (يمكن ترك أي حقل فارغاً إن لم تحتجه).
+      </p>
+      <form method="post" class="mt-6 space-y-4">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="plan" />
+        {% for field in plan_form %}
+        <div>
+          <label class="mb-1 block text-xs font-bold text-slate-600" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<p class="mt-1 text-xs text-rose-600">{{ field.errors.0 }}</p>{% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn-primary w-full">حفظ الخطة</button>
+      </form>
+      <a class="btn-ghost mt-6 flex w-full justify-center text-sm" href="{% url 'dashboard' %}?year={{ year }}&month={{ month }}">العودة للوحة التحكم ←</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

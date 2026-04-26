@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}التصنيفات — مصاريفي{% endblock %}
+{% block content %}
+<div class="animate-fade-up space-y-8">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">التصنيفات</h1>
+      <p class="mt-1 max-w-xl text-sm text-slate-600">
+        تصنيف رئيسي (مثل السيارة) ثم فرع له (بنزين، زيت، صيانة…). المصاريف تُسجَّل على الفروع النهائية فقط.
+      </p>
+    </div>
+    <a class="btn-primary text-sm" href="{% url 'category_create' %}">+ تصنيف رئيسي</a>
+  </div>
+
+  <div class="space-y-4">
+    {% for root in roots %}
+      {% include "tracker/_category_tree_node.html" with node=root depth=0 %}
+    {% empty %}
+    <div class="rounded-3xl border border-dashed border-slate-200 bg-slate-50 py-16 text-center text-slate-500">
+      لا تصنيفات بعد — أنشئ تصنيفاً رئيسياً ثم أضف فروعاً من زر «+ فرع».
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

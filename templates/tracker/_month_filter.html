@@ -1,0 +1,36 @@
+<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+  <form method="get" class="flex flex-wrap items-end gap-2">
+    <div>
+      <label class="mb-1 block text-xs font-bold text-slate-500">السنة</label>
+      <select name="year" class="input-field min-w-[6.5rem] py-2 text-sm">
+        {% for y in years_options %}
+        <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="mb-1 block text-xs font-bold text-slate-500">الشهر</label>
+      <select name="month" class="input-field min-w-[8.5rem] py-2 text-sm">
+        {% for m, label in months_for_select %}
+        <option value="{{ m }}" {% if m == month %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn-primary py-2 text-sm">عرض</button>
+  </form>
+  <div class="flex items-center gap-2">
+    <a
+      class="btn-ghost py-2 text-sm"
+      href="?year={{ prev_y }}&month={{ prev_m }}"
+      >السابق</a
+    >
+    <span class="rounded-2xl border border-slate-100 bg-white px-3 py-2 text-sm font-bold text-slate-800 shadow-sm"
+      >{{ month_name }} {{ year }}</span
+    >
+    <a
+      class="btn-ghost py-2 text-sm"
+      href="?year={{ next_y }}&month={{ next_m }}"
+      >التالي</a
+    >
+  </div>
+</div>

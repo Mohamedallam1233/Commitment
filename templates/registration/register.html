@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}حساب جديد — مصاريفي{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-md animate-fade-up">
+  <div class="card-lift rounded-3xl border border-slate-100 bg-white p-8 shadow-soft">
+    <h1 class="mb-2 text-2xl font-extrabold text-slate-900">ابدأ بميزانيتك</h1>
+    <p class="mb-6 text-sm text-slate-600">أنشئ حساباً لحفظ مصاريفك بشكل منفصل عن باقي المستخدمين.</p>
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      {% for field in form %}
+      <div>
+        <label class="mb-1 block text-sm font-semibold text-slate-700" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}
+        <p class="mt-1 text-xs font-semibold text-rose-600">{{ field.errors.0 }}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="btn-primary w-full">إنشاء الحساب</button>
+    </form>
+    <p class="mt-6 text-center text-sm text-slate-600">
+      لديك حساب؟
+      <a class="font-bold text-indigo-600 hover:text-indigo-800" href="{% url 'login' %}">تسجيل الدخول</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

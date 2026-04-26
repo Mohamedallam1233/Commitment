@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — مصاريفي{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-lg animate-fade-up">
+  <div class="card-lift rounded-3xl border border-slate-100 bg-white p-8 shadow-soft">
+    <h1 class="mb-6 text-2xl font-extrabold text-slate-900">{{ title }}</h1>
+    <form method="post" class="space-y-5">
+      {% csrf_token %}
+      {% for field in form %}
+      <div>
+        <label class="mb-1 block text-sm font-semibold text-slate-700" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<p class="mt-1 text-xs font-semibold text-rose-600">{{ field.errors.0 }}</p>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="flex flex-wrap gap-3 pt-2">
+        <button type="submit" class="btn-primary">حفظ</button>
+        <a class="btn-ghost" href="{% url 'category_list' %}">إلغاء</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

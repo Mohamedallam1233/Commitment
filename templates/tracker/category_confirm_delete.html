@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}حذف تصنيف — مصاريفي{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-md animate-fade-up">
+  <div class="rounded-3xl border border-amber-100 bg-amber-50/90 p-8 shadow-soft">
+    <h1 class="text-xl font-extrabold text-amber-950">حذف التصنيف</h1>
+    <p class="mt-3 text-sm text-amber-900">
+      حذف «{{ category.name }}» قد يمنع الوصول لمصاريف مرتبطة به إن وُجدت. يُفضّل التعديل بدلاً من الحذف إن أمكن.
+    </p>
+    <form method="post" class="mt-6 flex flex-wrap gap-3">
+      {% csrf_token %}
+      <button type="submit" class="rounded-xl bg-amber-700 px-5 py-3 font-bold text-white hover:bg-amber-800">حذف نهائي</button>
+      <a class="btn-ghost" href="{% url 'category_list' %}">إلغاء</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

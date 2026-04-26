@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+{% block title %}لوحة التحكم — مصاريفي{% endblock %}
+{% block content %}
+<div class="animate-fade-up space-y-10">
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">لوحة التحكم</h1>
+      <p class="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
+        رصيدك الحالي، مدخلات الشهر، نطاق الصرف والادخار، وتقييم تلقائي — خطط بهدوء وتابع كل جنيه.
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a class="btn-primary text-sm" href="{% url 'month_plan' %}?year={{ year }}&month={{ month }}">خطة الشهر والمدخلات</a>
+      <a class="btn-ghost text-sm" href="{% url 'expense_create' %}?year={{ year }}&month={{ month }}">+ مصروف</a>
+    </div>
+  </div>
+
+  {% include "tracker/_month_filter.html" %}
+
+  <div class="rounded-3xl border border-slate-100 bg-white/90 px-5 py-4 shadow-sm">
+    <p class="text-sm font-extrabold text-slate-900">حركة الرصيد لـ {{ month_name }} {{ year }}</p>
+    <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-slate-600">
+      <span class="rounded-xl bg-slate-100 px-3 py-1 text-slate-900">أول الشهر {{ opening_balance|floatformat:2 }}</span>
+      <span class="text-slate-400">+</span>
+      <span class="rounded-xl bg-emerald-50 px-3 py-1 text-emerald-900">مدخلات {{ total_income|floatformat:2 }}</span>
+      <span class="text-slate-400">−</span>
+      <span class="rounded-xl bg-slate-100 px-3 py-1 text-slate-900">مصاريف {{ total_spent|floatformat:2 }}</span>
+      <span class="text-slate-400">=</span>
+      <span class="rounded-xl bg-indigo-50 px-3 py-1 font-extrabold text-indigo-900">آخر الشهر {{ closing_balance|floatformat:2 }}</span>
+      <span class="text-slate-400">ج.م</span>
+    </p>
+    {% if not is_selected_current_month %}
+    <p class="mt-3 rounded-2xl bg-amber-50/90 px-3 py-2 text-[11px] leading-relaxed text-amber-950">
+      أنت تعرض شهراً سابقاً: الأرقام أعلاه تقدِّر كيف كان الرصيد مع بيانات الشهر هذا. الرصيد أسفله هو <strong>رصيدك الحالي الفعلي في التطبيق اليوم</strong> (يشمل كل الشهور).
+    </p>
+    {% endif %}
+  </div>
+
+  {# صف الرصيد والتدفق #}
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div class="card-lift rounded-3xl border border-sky-100 bg-gradient-to-br from-white to-sky-50/70 p-6 shadow-soft">
+      <p class="text-xs font-bold uppercase tracking-wide text-sky-800">رصيد أول الشهر</p>
+      <p class="mt-2 text-xs text-slate-600">قبل حركات {{ month_name }}</p>
+      <p class="mt-3 text-2xl font-extrabold text-sky-950">{{ opening_balance|floatformat:2 }} <span class="text-sm font-bold text-slate-500">ج.م</span></p>
+    </div>
+
+    <div class="card-lift rounded-3xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/70 p-6 shadow-soft">
+      <p class="text-xs font-bold uppercase tracking-wide text-indigo-800">رصيد آخر الشهر</p>
+      <p class="mt-2 text-xs text-slate-600">بعد ما سجّلته لهذا الشهر</p>
+      <p class="mt-3 text-2xl font-extrabold text-indigo-950">{{ closing_balance|floatformat:2 }} <span class="text-sm font-bold text-slate-500">ج.م</span></p>
+    </div>
+
+    <div class="card-lift rounded-3xl border border-slate-100 bg-white p-6 shadow-soft">
+      <p class="text-xs font-bold uppercase tracking-wide text-slate-500">مدخلات الشهر</p>
+      <p class="mt-2 text-3xl font-extrabold text-emerald-700">{{ total_income|floatformat:2 }} <span class="text-base font-bold text-slate-500">ج.م</span></p>
+      {% if income_lines %}
+      <ul class="mt-3 space-y-1 text-xs font-semibold text-slate-600">
+        {% for line in income_lines %}
+        <li class="flex justify-between gap-2"><span>{{ line.label }}</span><span>{{ line.amount|floatformat:2 }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="mt-3 text-xs text-amber-700">لم تُضف مدخلات — من «خطة الشهر».</p>
+      {% endif %}
+    </div>
+
+    <div class="card-lift rounded-3xl border border-slate-100 bg-white p-6 shadow-soft">
+      <p class="text-xs font-bold uppercase tracking-wide text-slate-500">مصاريف الشهر</p>
+      <p class="mt-2 text-3xl font-extrabold text-slate-900">{{ total_spent|floatformat:2 }} <span class="text-base font-bold text-slate-500">ج.م</span></p>
+      <p class="mt-2 text-xs text-slate-500">{{ expense_count }} حركة مسجّلة</p>
+    </div>
+
+    <div class="card-lift rounded-3xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/70 p-6 shadow-soft">
+      <p class="text-xs font-bold uppercase tracking-wide text-violet-700">صافي الشهر</p>
+      <p class="mt-2 text-3xl font-extrabold {% if evaluation.net_savings >= 0 %}text-emerald-700{% else %}text-rose-700{% endif %}">
+        {{ evaluation.net_savings|floatformat:2 }} <span class="text-base font-bold text-slate-500">ج.م</span>
+      </p>
+      <p class="mt-2 text-[11px] leading-snug text-slate-600">مدخلات − مصاريف</p>
+    </div>
+  </div>
+
+  <div class="card-lift rounded-3xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/50 p-6 shadow-soft">
+    <p class="text-xs font-bold uppercase tracking-wide text-indigo-600">الرصيد الفعلي في التطبيق {% if is_selected_current_month %}الآن{% else %}اليوم{% endif %}</p>
+    <form method="post" class="mt-3 flex max-w-xl flex-col gap-3 sm:flex-row sm:items-end">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="balance" />
+      <div class="min-w-0 flex-1">
+        {{ bal_form.current_balance }}
+      </div>
+      <button type="submit" class="btn-ghost shrink-0 py-2 text-xs sm:px-6">تعديل / تسوية</button>
+    </form>
+    <p class="mt-3 text-[11px] leading-relaxed text-slate-500">
+      يتحدَّث تلقائياً مع المصاريف والمدخلات؛ استخدم التعديل اليدوي لمطابقة البنك أو تصحيح فرق.
+    </p>
+  </div>
+
+  {# تقييم وتقدم النطاقات #}
+  <div class="grid gap-6 lg:grid-cols-3">
+    <div class="card-lift rounded-3xl border border-slate-100 bg-white p-8 shadow-soft lg:col-span-2">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">تقييم الشهر</h2>
+          <p class="mt-1 text-sm text-slate-600">{{ evaluation.label }} — درجة {{ evaluation.score }}/100</p>
+        </div>
+        <div class="flex flex-col items-center rounded-2xl bg-slate-50 px-6 py-4 ring-1 ring-slate-100">
+          <div class="text-4xl leading-none">
+            {% for i in "12345" %}
+              {% if forloop.counter <= evaluation.stars %}<span class="text-amber-400">★</span>{% else %}<span class="text-slate-200">★</span>{% endif %}
+            {% endfor %}
+          </div>
+          {% if manual_rating %}
+          <p class="mt-2 text-xs font-semibold text-indigo-700">رأيك: {{ manual_rating }}/5 نجوم</p>
+          {% endif %}
+        </div>
+      </div>
+      <ul class="mt-6 space-y-3">
+        {% for item in evaluation.items %}
+        <li class="flex gap-3 rounded-2xl border px-4 py-3 text-sm {% if item.neutral %}border-slate-100 bg-slate-50{% elif item.ok %}border-emerald-100 bg-emerald-50/80{% else %}border-rose-100 bg-rose-50/80{% endif %}">
+          <span class="text-lg">{% if item.neutral %}○{% elif item.ok %}✓{% else %}!{% endif %}</span>
+          <span class="font-semibold leading-snug {% if item.neutral %}text-slate-700{% elif item.ok %}text-emerald-900{% else %}text-rose-900{% endif %}">{{ item.text }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if month_plan and month_plan.notes %}
+      <div class="mt-6 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
+        <p class="text-xs font-bold uppercase text-indigo-700">ملاحظاتك على الشهر</p>
+        <p class="mt-2 whitespace-pre-wrap text-sm font-semibold text-slate-800">{{ month_plan.notes }}</p>
+      </div>
+      {% endif %}
+      <a class="btn-ghost mt-6 inline-flex text-sm" href="{% url 'month_plan' %}?year={{ year }}&month={{ month }}">تعديل الخطة والمدخلات ←</a>
+    </div>
+
+    <div class="card-lift flex flex-col rounded-3xl border border-slate-100 bg-white p-8 shadow-soft">
+      <h2 class="text-lg font-extrabold text-slate-900">نطاق الصرف</h2>
+      {% if month_plan and month_plan.spending_max %}
+      <p class="mt-2 text-xs text-slate-600">
+        {% if month_plan.spending_min %}من {{ month_plan.spending_min|floatformat:2 }}{% endif %}
+        {% if month_plan.spending_min and month_plan.spending_max %} — {% endif %}
+        {% if month_plan.spending_max %}حتى {{ month_plan.spending_max|floatformat:2 }} ج.م{% endif %}
+      </p>
+      <div class="mt-4 h-4 overflow-hidden rounded-full bg-slate-100">
+        <div
+          class="progress-bar-fill h-full rounded-full {% if spending_range_pct and spending_range_pct > 100 %}bg-rose-500{% else %}bg-indigo-500{% endif %}"
+          style="width: {% if spending_range_pct %}{{ spending_range_pct|floatformat:0 }}{% else %}0{% endif %}%"
+        ></div>
+      </div>
+      <p class="mt-2 text-xs font-semibold text-slate-600">{{ total_spent|floatformat:2 }} ج.م منفَّق مقارنة بالحد {{ month_plan.spending_max|floatformat:2 }}</p>
+      {% else %}
+      <p class="mt-3 flex-1 text-sm text-slate-500">حدّد أقصى صرف (واختياري أدنى صرف) من خطة الشهر لمشاهدة الشريط هنا.</p>
+      {% endif %}
+
+      <div class="mt-8 border-t border-slate-100 pt-6">
+        <h3 class="text-sm font-extrabold text-slate-900">هدف الإنفاق الإجمالي</h3>
+        {% if overall_budget %}
+        <div class="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
+          <div class="progress-bar-fill h-full rounded-full {% if overall_pct > 100 %}bg-rose-500{% else %}bg-emerald-500{% endif %}" style="width: {% if overall_pct %}{{ overall_pct|floatformat:1 }}{% else %}0{% endif %}%"></div>
+        </div>
+        <p class="mt-2 text-xs text-slate-600">{{ overall_pct|floatformat:1 }}% من {{ overall_budget.limit_amount|floatformat:2 }} ج.م</p>
+        {% else %}
+        <p class="mt-2 text-xs text-slate-500">لم يُحدَّد — من «الأهداف».</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# مخططات #}
+  <div class="grid gap-6 xl:grid-cols-2">
+    <div class="card-lift rounded-3xl border border-slate-100 bg-white p-6 shadow-soft">
+      <div class="mb-4 flex items-center justify-between gap-2">
+        <h2 class="text-lg font-extrabold text-slate-900">حسب الفروع التفصيلية</h2>
+        <span class="badge">كل مسار مصروف</span>
+      </div>
+      {% if chart_labels_json != "[]" %}
+      <div class="relative mx-auto max-w-md">
+        <canvas id="leafChart" height="260"></canvas>
+      </div>
+      {% else %}
+      <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50 py-14 text-center text-sm font-semibold text-slate-500">لا مصاريف هذا الشهر.</div>
+      {% endif %}
+    </div>
+
+    <div class="card-lift rounded-3xl border border-slate-100 bg-white p-6 shadow-soft">
+      <div class="mb-4 flex items-center justify-between gap-2">
+        <h2 class="text-lg font-extrabold text-slate-900">حسب التصنيف الرئيسي</h2>
+        <span class="badge">تلخيص أعلى مستوى</span>
+      </div>
+      {% if has_root_chart and root_labels_json != "[]" %}
+      <div class="relative mx-auto max-w-md">
+        <canvas id="rootChart" height="260"></canvas>
+      </div>
+      {% else %}
+      <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50 py-14 text-center text-sm font-semibold text-slate-500">لا بيانات كافية للمخطط المُجمَّع.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# أهداف التصنيفات #}
+  <div class="grid gap-6 lg:grid-cols-2">
+    <div class="card-lift rounded-3xl border border-slate-100 bg-white p-6 shadow-soft">
+      <h2 class="mb-4 text-lg font-extrabold text-slate-900">أهداف التصنيفات</h2>
+      {% if cat_budget_rows %}
+      <ul class="space-y-4">
+        {% for row in cat_budget_rows %}
+        <li class="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="flex items-center gap-2 font-bold text-slate-900">
+              <span class="h-3 w-3 rounded-full" style="background: {{ row.category.color }}"></span>
+              <span class="truncate">{{ row.path }}</span>
+            </span>
+            <span class="shrink-0 text-xs font-semibold text-slate-600">{{ row.spent|floatformat:2 }} / {{ row.limit|floatformat:2 }}</span>
+          </div>
+          {% if row.pct is not None %}
+          <div class="mt-2 h-2 overflow-hidden rounded-full bg-white">
+            <div class="progress-bar-fill h-full rounded-full {% if row.pct > 100 %}bg-rose-500{% else %}bg-indigo-500{% endif %}" style="width: {{ row.pct }}%"></div>
+          </div>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-sm text-slate-500">لا أهداف تصنيفات لهذا الشهر.</p>
+      {% endif %}
+      <a class="btn-ghost mt-6 w-full text-sm" href="{% url 'budget_list' %}?year={{ year }}&month={{ month }}">إدارة الأهداف المالية ←</a>
+    </div>
+
+    <div class="card-lift overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-soft">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+        <h2 class="text-lg font-extrabold text-slate-900">جدول الفروع</h2>
+        <a class="text-sm font-bold text-indigo-600 hover:text-indigo-800" href="{% url 'expense_list' %}?year={{ year }}&month={{ month }}">كل المصاريف ←</a>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-right text-sm">
+          <thead class="bg-slate-50 text-xs font-bold uppercase text-slate-500">
+            <tr>
+              <th class="px-6 py-3">المسار</th>
+              <th class="px-6 py-3">المبلغ</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for row in by_category %}
+            <tr class="transition hover:bg-indigo-50/40">
+              <td class="max-w-xs px-6 py-4 font-semibold text-slate-800">{{ row.path }}</td>
+              <td class="whitespace-nowrap px-6 py-4 font-bold text-slate-900">{{ row.s|floatformat:2 }} ج.م</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="2" class="px-6 py-10 text-center text-slate-500">لا بيانات بعد.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if chart_labels_json != "[]" or has_root_chart and root_labels_json != "[]" %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    const commonOpts = {
+      plugins: {
+        legend: { position: "bottom", labels: { font: { family: "Cairo" }, boxWidth: 12 } },
+      },
+      animation: { animateRotate: true, animateScale: true },
+    };
+    var el;
+    {% if chart_labels_json != "[]" %}
+    el = document.getElementById("leafChart");
+    if (el) {
+      new Chart(el, {
+        type: "doughnut",
+        data: {
+          labels: {{ chart_labels_json|safe }},
+          datasets: [{
+            data: {{ chart_data_json|safe }},
+            backgroundColor: {{ chart_colors_json|safe }},
+            borderWidth: 2,
+            borderColor: "#ffffff",
+            hoverOffset: 10,
+          }],
+        },
+        options: Object.assign({}, commonOpts, { cutout: "62%" }),
+      });
+    }
+    {% endif %}
+    {% if has_root_chart and root_labels_json != "[]" %}
+    el = document.getElementById("rootChart");
+    if (el) {
+      new Chart(el, {
+        type: "doughnut",
+        data: {
+          labels: {{ root_labels_json|safe }},
+          datasets: [{
+            data: {{ root_data_json|safe }},
+            backgroundColor: {{ root_colors_json|safe }},
+            borderWidth: 2,
+            borderColor: "#ffffff",
+            hoverOffset: 10,
+          }],
+        },
+        options: Object.assign({}, commonOpts, { cutout: "58%" }),
+      });
+    }
+    {% endif %}
+  })();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}الأهداف والميزانية — مصاريفي{% endblock %}
+{% block content %}
+<div class="animate-fade-up space-y-8">
+  <div>
+    <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">أهداف الإنفاق</h1>
+    <p class="mt-1 text-sm text-slate-600">
+      حدّد سقفاً للشهر أو لتصنيف (يشمل مجموع كل الفروع تحته إن وُجدت).
+    </p>
+  </div>
+
+  {% include "tracker/_month_filter.html" %}
+
+  <div class="grid gap-8 lg:grid-cols-2">
+    <div class="card-lift rounded-3xl border border-slate-100 bg-white p-8 shadow-soft">
+      <h2 class="mb-6 text-lg font-extrabold text-slate-900">إضافة / تحديث هدف</h2>
+      <form method="post" class="space-y-4">
+        {% csrf_token %}
+        {% for field in form %}
+        <div>
+          <label class="mb-1 block text-sm font-semibold text-slate-700" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<p class="mt-1 text-xs font-semibold text-rose-600">{{ field.errors.0 }}</p>{% endif %}
+        </div>
+        {% endfor %}
+        <p class="text-xs text-slate-500">اترك التصنيف فارغاً لهدف إجمالي الشهر.</p>
+        <button type="submit" class="btn-primary w-full">حفظ الهدف</button>
+      </form>
+    </div>
+
+    <div class="card-lift rounded-3xl border border-slate-100 bg-white p-8 shadow-soft">
+      <h2 class="mb-4 text-lg font-extrabold text-slate-900">أهداف {{ month_name }} {{ year }}</h2>
+      {% if budgets %}
+      <ul class="space-y-3">
+        {% for row in budgets %}
+        <li class="flex flex-col gap-2 rounded-2xl border border-slate-100 bg-slate-50/90 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p class="font-bold text-slate-900">{{ row.path }}</p>
+            <p class="text-sm font-semibold text-indigo-700">هدف: {{ row.obj.limit_amount|floatformat:2 }} ج.م — أنفُق: {{ row.spent|floatformat:2 }}</p>
+            {% if row.pct is not None %}
+            <div class="mt-2 h-2 max-w-xs overflow-hidden rounded-full bg-white">
+              <div class="progress-bar-fill h-full rounded-full {% if row.pct > 100 %}bg-rose-500{% else %}bg-emerald-500{% endif %}" style="width: {{ row.pct }}%"></div>
+            </div>
+            {% endif %}
+          </div>
+          <a class="shrink-0 text-xs font-bold text-rose-600 hover:text-rose-800" href="{% url 'budget_delete' row.obj.pk %}">حذف</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-sm text-slate-500">لم تُعرَّف أهداف لهذا الشهر بعد.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
